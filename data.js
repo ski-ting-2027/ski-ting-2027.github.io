@@ -1,9 +1,9 @@
 // Fixed information: places, and the resort's Challenge route.
 window.PLACES = [
-  { id: 'goass', kind: 0, name: 'Goaßstall', place: 'Hinterglemm, on the piste', about: 'Party barn with real goats behind glass.' },
-  { id: 'hexen', kind: 0, name: 'Hexenhäusl', place: 'Hinterglemm, foot of the Zwölferkogel', about: 'Pizza, snacks and a late finish.' },
-  { id: 'hinterhag', kind: 0, name: 'Hinterhag Alm', place: 'Above Saalbach, Kohlmais side', about: 'Hearts are thrown to the crowd at 17:00.' },
-  { id: 'bauer', kind: 0, name: "Bauer's Schi-Alm", place: 'Saalbach, foot of the slopes', about: 'Coffee by day, lively from about 16:00.' },
+  { id: 'goass', kind: 0, name: 'Goaßstall', place: 'Hinterglemm, on the piste', about: 'Party barn with real goats behind glass.', home: ['1.4km', '20 min', 'Easy walk or a short taxi.'] },
+  { id: 'hexen', kind: 0, name: 'Hexenhäusl', place: 'Hinterglemm, foot of the Zwölferkogel', about: 'Pizza, snacks and a late finish.', home: ['2.2km', '30 min', 'Walkable. Taxi if it is late.'] },
+  { id: 'hinterhag', kind: 0, name: 'Hinterhag Alm', place: 'Above Saalbach, Kohlmais side', about: 'Hearts are thrown to the crowd at 17:00.', home: ['3.8km', '1 hour', 'Taxi. Too far to walk in boots.'] },
+  { id: 'bauer', kind: 0, name: "Bauer's Schi-Alm", place: 'Saalbach, foot of the slopes', about: 'Coffee by day, lively from about 16:00.', home: ['2.5km', '35 min', 'Ski bus until about 17:00, then taxi.'] },
   { id: 'c-saal', kind: 1, name: 'Saalbach circuit', place: 'Gentle, about 2 hours', about: 'Good first-day warm-up for everyone.' },
   { id: 'c-hint', kind: 1, name: 'Hinterglemm circuit', place: 'Long runs, about 3½ hours', about: 'Our local loop, and a proper leg burner.' },
   { id: 'zwolfer', kind: 1, name: 'Zwölferkogel', place: 'Hinterglemm', about: 'Home of the World Cup run.' },
