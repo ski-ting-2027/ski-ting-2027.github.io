@@ -312,7 +312,7 @@ document.addEventListener('input', (e) => { if (e.target.id === 'jn') { $('#join
 /* ---------- start ---------- */
 let fresh = true; try { fresh = !sessionStorage.getItem('st:open'); sessionStorage.setItem('st:open', '1'); } catch { /* private mode */ }
 const op = $('#open'), shut = () => op.remove();
-if (!fresh) shut(); else { op.addEventListener('click', shut); setTimeout(shut, matchMedia('(prefers-reduced-motion: reduce)').matches ? 900 : 3500); }
+if (!fresh) shut(); else { op.addEventListener('click', shut); setTimeout(shut, matchMedia('(prefers-reduced-motion: reduce)').matches ? 3500 : 6100); }
 if (!DEMO) sb = window.supabase.createClient(CFG.url, CFG.key);
 initMap().then(() => S && draw(true)); if (S) { draw(); weather(); if (PHONE && !installed() && !store.get('guided')) guide(); } $('#demo').hidden = !DEMO;
 (async () => { if (!DEMO) { try { const { data } = await sb.auth.getSession(); if (!data.session && navigator.onLine) return welcome(); } catch { /* offline */ } } refresh(); })();
@@ -323,7 +323,7 @@ addEventListener('online', () => S && refresh());
 if ('serviceWorker' in navigator && window.isSecureContext) {
   // If a new version arrives while the app is still opening, switch to it straight away.
   const had = !!navigator.serviceWorker.controller; let done = false;
-  navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && !done && performance.now() < 15000 && !/INPUT/.test(document.activeElement.tagName)) { done = true; location.reload(); } });
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && !done && performance.now() < 15000 && !/INPUT/.test(document.activeElement.tagName)) { done = true; const go = () => ($('#open') ? setTimeout(go, 100) : location.reload()); go(); } });
   navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' });
 }
 })();
