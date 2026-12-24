@@ -308,6 +308,14 @@ function welcome() { if (PHONE && !installed() && !store.get('guided')) return g
 document.addEventListener('input', (e) => { if (e.target.id === 'jn') { $('#join form').dataset.claim = ''; $('#jb').textContent = "Let's go"; } });
 
 /* ---------- start ---------- */
+// From an iPhone home screen icon, the page can come up short by the height of the status bar, leaving a strip under the tabs.
+function fill() {
+  const root = document.documentElement; root.style.removeProperty('--h');
+  if (!IOS || !installed() || innerWidth > innerHeight) return;
+  const t = document.createElement('i'); t.style.cssText = 'position:fixed;top:0;height:env(safe-area-inset-top)'; document.body.append(t); const top = t.offsetHeight; t.remove();
+  const gap = screen.height - innerHeight; if (top > 0 && gap > 0 && gap <= top + 2) root.style.setProperty('--h', screen.height + 'px');
+}
+fill(); addEventListener('resize', fill); addEventListener('pageshow', fill);
 let fresh = true; try { fresh = !sessionStorage.getItem('st:open'); sessionStorage.setItem('st:open', '1'); } catch { /* private mode */ }
 const op = $('#open'), shut = () => op.remove();
 if (!fresh) shut(); else { op.addEventListener('click', shut); setTimeout(shut, matchMedia('(prefers-reduced-motion: reduce)').matches ? 900 : 3500); }
