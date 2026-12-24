@@ -126,7 +126,7 @@ for e in ski:
         ref = num(t.get('piste:ref') or t.get('ref') or (name if re.fullmatch(r'((Piste|Skiroute)\s+)?[A-Z]?\d+[a-z]?', name) else ''))
         if 'Skiroute' in name: c = 3
         if e['id'] == 1451046013: c = 0                      # link on the nursery slope, no grade given
-        if e['id'] == 103906380: ref = '11a'                 # numbered 11a on the resort's interactive map
+        ref = {103906380: '11a', 478045087: '40b', 102045751: '103', 377212240: '104'}.get(e['id'], ref)   # numbers from the resort's interactive map, December 2026
         if ref == '212a': c = 0                              # blue on the resort's own list, December 2026
         if t.get('area') == 'yes': areas.append([c, enc(g, 5)])
         else: runs.append([ref if re.fullmatch(r'[A-Z]?\d+[a-z]?(, ?\d+[a-z]?)?', ref) else '', c, enc(g, 4), '' if num(name) == ref else name])
