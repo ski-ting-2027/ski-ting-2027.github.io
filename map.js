@@ -85,7 +85,8 @@ function label() {
   };
   const tw = (t, f = 7.4) => t.length * f;
   put(CHALET, 78, 28, `<span class="mk ch">${ico('c')}Chalet</span>`, index.find((x) => x.type === 'chalet'), 'top');
-  for (const t of D.towns) if (t[3] === 0 ? z >= 11 : z >= 14) put([t[1], t[2]], tw(t[0], t[3] ? 7 : 9.5), 20, `<span class="tx ${t[3] ? 'ham' : 'town'}">${esc(t[0])}</span>`);
+  const names = (small) => { for (const t of D.towns) if (small ? t[3] && z >= 14 : !t[3] && z >= 11) put([t[1], t[2]], tw(t[0], t[3] ? 7 : 9.5), 20, `<span class="tx ${t[3] ? 'ham' : 'town'}">${esc(t[0])}</span>`); };
+  names(false);
   if (z >= 12) for (const l of D.lifts) if (l.ref && l.k < 2) { const full = z >= 14.5, s = full ? l.ref + ' ' + l.name : l.ref; put(along(l.l, 0.5), tw(s, full ? 7.2 : 8.5) + 12, 20, `<span class="mk lf">${full ? `<b>${esc(l.ref)}</b> ${esc(l.name)}` : `<b>${esc(l.ref)}</b>`}</span>`, index.find((x) => x.type === 'lift' && x.key === l.ref)); }
   if (on.places && z >= 13) for (const id in FAV) { const f = FAV[id], nm = window.PLACES.find((p) => p.id === id).name, t = z >= 14; put([f[1], f[2]], t ? tw(nm) + 32 : 26, 26, `<span class="mk ap">${ico(id === 'wieser' || id === 'sonn' ? 'h' : 'a')}${t ? esc(nm) : ''}</span>`, index.find((x) => x.id === id)); }
   if (z >= 13) {
@@ -97,6 +98,7 @@ function label() {
       if (put(p, Math.max(24, tw(ref, 9) + 10), 24, `<span class="mk rn" style="background:${COL[r.c]}">${esc(ref)}</span>`, index.find((x) => x.type === 'run' && x.key === ref.toUpperCase() && x.lines.includes(r.l)))) (seen[ref] = seen[ref] || []).push(q);
     }
   }
+  names(true); // small place names give way to run numbers
   if (on.stops && z >= 14) for (const s of D.stops) { const n = s[0].replace(/^(Hinterglemm|Saalbach|Leogang|Fieberbrunn) /, ''), t = z >= 15; put([s[1], s[2]], t ? tw(n) + 30 : 24, 24, `<span class="mk bs">${ico('b')}${t ? esc(n) : ''}</span>`, index.find((x) => x.type === 'stop' && x.key === s[0])); }
   if (on.places && z >= 14.5) for (const p of D.pts) { if (favNames.has(p[0])) continue; const t = z >= 15.5; put([p[1], p[2]], t ? tw(p[0]) + 30 : 24, 24, `<span class="mk ${p[3] === 'a' ? 'ap' : p[3] === 'h' ? 'hu' : 'ot'}">${ico(p[3])}${t ? esc(p[0]) : ''}</span>`, index.find((x) => x.name === p[0] && x.at[0] === p[1])); }
   if (z >= 12.5) for (const p of peaks) put([p[1], p[2]], tw(p[0] + p[3], 6.6) + 14, 18, `<span class="tx pk">▲ ${esc(p[0])} ${p[3]}m</span>`);

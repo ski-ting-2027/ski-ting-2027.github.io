@@ -125,6 +125,8 @@ for e in ski:
         c = DIFF.get(t.get('piste:difficulty'), 1); name = t.get('piste:name') or t.get('name') or ''
         ref = num(t.get('piste:ref') or t.get('ref') or (name if re.fullmatch(r'((Piste|Skiroute)\s+)?[A-Z]?\d+[a-z]?', name) else ''))
         if 'Skiroute' in name: c = 3
+        if e['id'] == 1451046013: c = 0                      # link on the nursery slope, no grade given
+        if e['id'] == 103906380: ref = '11a'                 # numbered 11a on the resort's interactive map
         if ref == '212a': c = 0                              # blue on the resort's own list, December 2026
         if t.get('area') == 'yes': areas.append([c, enc(g, 5)])
         else: runs.append([ref if re.fullmatch(r'[A-Z]?\d+[a-z]?(, ?\d+[a-z]?)?', ref) else '', c, enc(g, 4), '' if num(name) == ref else name])
