@@ -22,7 +22,7 @@ html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none;-webkit-
 html{background:#fff}html:has(#open),html:has(#join:not([hidden])),html:has(#guide:not([hidden])){background:#0d55b4}body{background:inherit}#edge{display:none}
 /* Opened from an iPhone home screen icon, 100% and 100dvh are one status bar too short (WebKit bug 301108). 100vh is the real screen.
    #edge is a solid bar behind the clock, which stops iOS 26 blurring the header. */
-@media (display-mode:standalone),(display-mode:fullscreen){html,body,#app{height:100vh}html{background:var(--nv)!important}#edge{display:block;position:fixed;top:0;left:0;right:0;height:12px;z-index:1400;background-color:#10233f}}@media(min-width:521px){html{background:var(--nv)!important}}
+@media (display-mode:standalone),(display-mode:fullscreen){html,body,#app{height:100vh}html{background:var(--nv)!important}header{position:sticky;top:0}#edge{display:block;position:fixed;top:0;left:0;right:0;height:max(12px,calc(env(safe-area-inset-top) + 8px));z-index:1400;background-color:#10233f}}@media(min-width:521px){html{background:var(--nv)!important}}
 body{font:16px/1.4 Barlow,system-ui,sans-serif;color:var(--nv);display:flex;justify-content:center}
 #app{width:100%;max-width:520px;height:100dvh;display:flex;flex-direction:column;background:#fff;position:relative;overflow:hidden}
 button,input,select{font:inherit;color:inherit}button{cursor:pointer;touch-action:manipulation}a{color:var(--bl)}
