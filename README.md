@@ -21,4 +21,9 @@ With `url` and `key` empty, the app runs as a demo with made-up people.
 - To remove someone: `delete from members where name = 'Name';`
 - After the trip, delete the Supabase project to delete everyone's data.
 - After changing any file, raise the number in `sw.js` (`skiting-1` to `skiting-2`) so phones pick it up.
-- Map: © OpenStreetMap contributors. Pistes: OpenSnowMap.
+
+## The map
+
+The map is our own drawing. `tools/fetch_map.py` downloads the raw data (run it from the "map-data" action on GitHub) and `tools/build_map.py` turns it into the files in `map/`. It is unofficial, so signs on the mountain always win.
+
+Credits: map data © OpenStreetMap contributors (ODbL). Heights from Terrain Tiles on AWS (EU-DEM, SRTM and others; see github.com/tilezen/joerd/blob/master/docs/attribution.md). Weather by Open-Meteo.com (CC BY 4.0).
