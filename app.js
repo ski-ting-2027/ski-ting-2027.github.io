@@ -174,7 +174,7 @@ let prompt = null; addEventListener('beforeinstallprompt', (e) => { e.preventDef
 function guide() {
   const sh = '<svg width="20" height="22" viewBox="0 0 20 22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-label="Share icon"><path d="M10 14V2M6 5.500 10 2l4 3.500M5 9H3v11h14V9h-2"/></svg>';
   const st = IOS ? [`Tap ${sh} <b>Share</b>. If you can't see it, tap the <b>•••</b> button first.`, 'Scroll down and tap <b>Add to Home Screen</b>, then <b>Add</b>.', 'Close this page and open <b>Ski Ting</b> from the new icon.'] : prompt ? ['Tap the yellow button below.', 'Choose <b>Install</b> or <b>Add</b>.', 'Open <b>Ski Ting</b> from the new icon.'] : ['Tap the <b>⋮</b> menu at the top right of Chrome.', 'Tap <b>Add to Home screen</b>, then <b>Install</b>.', 'Open <b>Ski Ting</b> from the new icon.'];
-  $('#gl').innerHTML = st.map((x) => `<li><span>${x}</span></li>`).join(''); $('#gi').hidden = IOS || !prompt; $('#gn2').hidden = !IOS; $('#guide').hidden = false;
+  $('#gl').innerHTML = st.map((x) => `<li><span>${x}</span></li>`).join(''); $('#gi').hidden = IOS || !prompt; $('#gn2').hidden = !IOS; $('#gn2').textContent = S ? 'The new icon will ask you to join again. Use the same name and tap "Yes, that\'s me".' : 'Join from the new icon, not here. Your iPhone keeps the two separate.'; $('#guide').hidden = false;
 }
 
 /* ---------- other tabs ---------- */
@@ -310,7 +310,7 @@ let fresh = true; try { fresh = !sessionStorage.getItem('st:open'); sessionStora
 const op = $('#open'), shut = () => op.remove();
 if (!fresh) shut(); else { op.addEventListener('click', shut); setTimeout(shut, matchMedia('(prefers-reduced-motion: reduce)').matches ? 900 : 3500); }
 if (!DEMO) sb = window.supabase.createClient(CFG.url, CFG.key);
-initMap().then(() => S && draw(true)); if (S) { draw(); weather(); } $('#demo').hidden = !DEMO;
+initMap().then(() => S && draw(true)); if (S) { draw(); weather(); if (PHONE && !installed() && !store.get('guided')) guide(); } $('#demo').hidden = !DEMO;
 (async () => { if (!DEMO) { try { const { data } = await sb.auth.getSession(); if (!data.session && navigator.onLine) return welcome(); } catch { /* offline */ } } refresh(); })();
 // Only checks for news while the app is on screen, to spare the battery.
 setInterval(() => { if (!document.hidden && S) refresh(); }, 45000);
