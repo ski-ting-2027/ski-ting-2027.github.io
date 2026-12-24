@@ -83,7 +83,7 @@ let tt; const toast = (m) => { const t = $('#toast'); t.textContent = m; t.class
 /* ---------- map ---------- */
 let map, marks = {}, me = null, mapReady = false;
 const initMap = async () => {
-  try { map = await SkiMap.start('map', (x) => { ui.spot = x; if (ui.view !== 'place') ui.view = 'spot'; draw(); }); mapReady = true; new ResizeObserver(() => { if ($('#map').offsetHeight) map.invalidateSize({ animate: false }); }).observe($('#map')); map.on('move', aimText); drawPins(); }
+  try { map = await SkiMap.start('map', (x) => { ui.spot = x; if (ui.view !== 'place') ui.view = 'spot'; draw(); }); if (store.get('view', 'flat') === 'hill') await SkiMap.view('hill'); showView(); mapReady = true; new ResizeObserver(() => { if ($('#map').offsetHeight) map.invalidateSize({ animate: false }); }).observe($('#map')); map.on('move', aimText); drawPins(); }
   catch { $('#map').innerHTML = '<p class="pad">The map couldn\'t load. Close the app and open it again when you have signal.</p>'; }
 };
 const initials = (n) => n.split(' ').map((x) => x[0]).join('').slice(0, 2).toUpperCase().padEnd(2, (n[1] || '').toUpperCase());
@@ -103,6 +103,7 @@ function drawPins() {
 const locate = () => new Promise((ok, no) => navigator.geolocation ? navigator.geolocation.getCurrentPosition((p) => ok({ lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy }), no, { enableHighAccuracy: true, timeout: 15000, maximumAge: 20000 }) : no({ code: 2 }));
 const ago = (iso) => { const m = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 6e4)); return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : Math.floor(m / 60) + ' hr ' + (m % 60) + ' min ago'; };
 const place = (p) => { const n = SkiMap.near(p.lat, p.lng); return n ? n.t : SkiMap.inside(p.lat, p.lng) ? 'On the mountain' : 'Not in Saalbach yet'; };
+function showView() { document.querySelectorAll('#vw button').forEach((b) => b.setAttribute('aria-pressed', (b.dataset.v === 'hill') === SkiMap.tilted)); }
 function aimText() { const e = $('#aimt'); if (e && ui.view === 'place') { const c = map.getCenter(); e.textContent = place({ lat: c.lat, lng: c.lng }); } }
 async function useGps() {
   ui.gps = 'Finding you…'; draw();
@@ -260,6 +261,7 @@ const A = {
   placeat: () => { const x = ui.spot; ui.view = 'place'; ui.gps = x.lift ? 'This is the bottom station. Drag the map if you\'re at the top.' : x.lines ? 'Drag the map to the right spot along it.' : ''; map.setView(x.at, Math.max(15, map.getZoom())); draw(); },
   gps: useGps, placed: () => { ui.view = 'note'; draw(); }, back: () => { ui.view = 'place'; draw(); }, note: (v) => dropPin(v),
   hit: (v) => pick(hits[+v]), qx: () => { $('#q').value = ''; search(); $('#q').focus(); }, goto: (v) => { const x = SkiMap.fav(v); A.tab('map'); setTimeout(() => pick(x), 60); },
+  view: async (v) => { if (!mapReady) return; if (!await SkiMap.view(v)) return toast('The mountain view needs signal the first time'); store.set('view', v); showView(); drawPins(); },
   chaletgo: () => { if (mapReady) SkiMap.show({ at: SkiMap.chalet }); }, area: () => { if (mapReady) SkiMap.home(); }, zin: () => map?.zoomIn(), zout: () => map?.zoomOut(),
   whereami: async () => { try { const p = await locate(); if (!SkiMap.inside(p.lat, p.lng)) return toast("You're not in the ski area yet"); me?.remove(); me = L.circleMarker([p.lat, p.lng], { radius: 9, color: '#fff', weight: 3, fillColor: '#0b56bf', fillOpacity: 1, interactive: false }).addTo(map); map.setView([p.lat, p.lng], 16); } catch (e) { toast(e.code === 1 ? 'Location is switched off for this app' : 'No GPS fix just now'); } },
   guide, gx: () => { store.set('guided', true); $('#guide').hidden = true; if (!S) welcome(); }, ginst: async () => { if (!prompt) return; prompt.prompt(); await prompt.userChoice.catch(() => {}); prompt = null; A.gx(); },

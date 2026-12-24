@@ -125,6 +125,7 @@ for e in ski:
         c = DIFF.get(t.get('piste:difficulty'), 1); name = t.get('piste:name') or t.get('name') or ''
         ref = num(t.get('piste:ref') or t.get('ref') or (name if re.fullmatch(r'((Piste|Skiroute)\s+)?[A-Z]?\d+[a-z]?', name) else ''))
         if 'Skiroute' in name: c = 3
+        if ref == '212a': c = 0                              # blue on the resort's own list, December 2026
         if t.get('area') == 'yes': areas.append([c, enc(g, 5)])
         else: runs.append([ref if re.fullmatch(r'[A-Z]?\d+[a-z]?(, ?\d+[a-z]?)?', ref) else '', c, enc(g, 4), '' if num(name) == ref else name])
     elif t.get('aerialway') in ('gondola', 'chair_lift', 'cable_car', 'mixed_lift', 'drag_lift', 't-bar', 'platter'):
@@ -159,6 +160,63 @@ for e in load('places'):
     elif t.get('amenity') in ('pharmacy', 'doctors'): pts.append([t['name'], *at, 'm'])
 print({n: len(g) for n, g in circ.items()})
 ch = [enc(g, 6) for g in circ.get('The Challenge', [])]
-json.dump({'box': [S, W, N, E], 'tiles': tiles, 'runs': runs, 'areas': areas, 'lifts': lifts, 'roads': roads, 'stops': stops, 'pts': pts, 'peaks': peaks, 'towns': towns, 'challenge': ch}, open('map/ski.json', 'w'), ensure_ascii=False, separators=(',', ':'))
+
+# ---- mountain view: the same ground seen from the south and above, like a printed piste map.
+# A spot at map pixel (x, y) and height m lands at (x, TILT * y - LIFT * m). map.js uses the same sum, so lines and pins sit on it.
+TILT, LIFT, SKY = .78, .85 / mpp, 170
+ex = 1.7; nz = 1 / np.sqrt(1 + (gx * ex) ** 2 + (gy * ex) ** 2)
+lit = np.clip((gx * ex * .62 + gy * ex * -.10 + .62) * nz, 0, 1)          # sun from the left
+t = np.clip((lit - .18) / .62, 0, 1)[..., None]
+P3 = np.float32([146, 180, 222]) * (1 - t) + np.float32([255, 255, 255]) * t                      # blue shade to white snow
+slope = np.hypot(gx, gy)
+rock = (np.clip((slope - .72) / .3, 0, 1) * np.clip((el - 1500) / 300, 0, 1))[..., None] * .7
+rock = cv2.GaussianBlur(rock, (0, 0), 1.5)[..., None]
+P3 = P3 * (1 - rock) + (np.float32([108, 112, 124]) * (.55 + .6 * t)) * rock
+vall = np.clip((1120 - el) / 200, 0, 1)[..., None] * .55; P3 = P3 * (1 - vall) + (np.float32([226, 236, 222]) * (.8 + .2 * t)) * vall
+P3 = P3 * (1 - f * .82) + (np.float32([58, 104, 88]) * (.62 + .5 * t)) * f * .82
+P3 = np.clip(P3, 0, 255).astype(np.uint8).copy()
+for e in load('land'):
+    q = tg(e)
+    if q.get('landuse') == 'residential' and e['type'] == 'way':
+        ov = P3.copy(); cv2.fillPoly(ov, [P(e['geometry']).round().astype(np.int32)], (242, 231, 212)); P3 = cv2.addWeighted(ov, .8, P3, .2, 0)
+for e in load('land'):
+    q = tg(e)
+    if q.get('natural') == 'water': cv2.fillPoly(P3, [P(e['geometry']).round().astype(np.int32)], (84, 150, 208), cv2.LINE_AA)
+    elif q.get('waterway') == 'river': cv2.polylines(P3, [(P(e['geometry']) * 16).round().astype(np.int32)], False, (84, 150, 208), 4, cv2.LINE_AA, 4)
+hm = np.clip(np.round((cv2.resize(el, (256, 204), interpolation=cv2.INTER_AREA) - 600) / 8), 0, 255).astype(np.uint8)   # small height table for the app
+open('map/height.bin', 'wb').write(hm.tobytes())
+el2 = cv2.resize(hm.astype(np.float32) * 8 + 600, (w, h), interpolation=cv2.INTER_LINEAR); el2 = cv2.GaussianBlur(el2, (0, 0), 6)
+yy = np.arange(h, dtype=np.float32)[:, None]; out = TILT * yy - LIFT * el2
+top = int(out.min()) - SKY; H2 = int(out[-1].max()) - top
+front = np.minimum.accumulate(out[::-1], 0)[::-1]                              # what is not hidden behind something nearer
+my = np.zeros((H2, w), np.float32); rowsY = np.arange(H2, dtype=np.float32) + top
+for x in range(w): my[:, x] = np.interp(rowsY, front[:, x] + np.arange(h) * 1e-4, np.arange(h), left=-1, right=h)
+mx = np.tile(np.arange(w, dtype=np.float32), (H2, 1))
+pan = cv2.remap(P3, mx, np.clip(my, 0, h - 1), cv2.INTER_LINEAR)
+sky = np.clip((rowsY - top) / (SKY + 220), 0, 1)[:, None, None]; sky = np.float32([64, 136, 214]) * (1 - sky) + np.float32([214, 234, 249]) * sky
+far = np.clip(1 - my / (h * .32), 0, 1)[..., None] * .28                         # haze with distance
+pan = pan * (1 - far) + np.float32([196, 219, 242]) * far
+air = (my < 0)[..., None]; pan = np.where(air, np.broadcast_to(sky, pan.shape), pan)
+pan = np.where((my >= h - 1)[..., None], np.float32([222, 232, 242]), pan).astype(np.uint8).copy()
+rnd = random.Random(11)
+for ty in range(6, h - 6, 11):
+    for tx in range(6, w - 6, 12):
+        a, b = tx + rnd.randint(-5, 5), ty + rnd.randint(-4, 4)
+        if not (0 <= a < w and 0 <= b < h) or not inner[b, a] or out[b, a] > front[b, a] + 5: continue
+        y = out[b, a] - top; s = rnd.uniform(4.2, 6.6); hgt = s * 2.5; k2 = .72 + .4 * float(t[b, a, 0]); hz = float(far[min(H2 - 1, max(0, int(y))), a, 0])
+        mix = lambda c: tuple(int(v * k2 * (1 - hz) + z * hz) for v, z in zip(c, (196, 219, 242)))
+        tri = lambda *p: np.array([[(round(u * 16), round(v * 16)) for u, v in p]], np.int32)
+        cv2.fillPoly(pan, tri((a, y - hgt), (a - s * .8, y), (a + s * .8, y)), mix((34, 78, 68)), cv2.LINE_AA, 4)
+        cv2.fillPoly(pan, tri((a, y - hgt), (a - s * .8, y), (a - s * .1, y)), mix((78, 134, 108)), cv2.LINE_AA, 4)
+        if el[b, a] > 1250: cv2.fillPoly(pan, tri((a, y - hgt), (a - s * .34, y - hgt * .56), (a + s * .08, y - hgt * .62)), mix((226, 238, 244)), cv2.LINE_AA, 4)
+R = 20037508.342789244; mm = 2 * R / k; ptiles = []                             # corners in web mercator metres
+for r in range(3):                      # three across, so that no join runs past the chalet; each overlaps the next a little
+    for c in range(3):
+        a, b, a2, b2 = w * c // 3, H2 * r // 3, min(w, w * (c + 1) // 3 + 3), min(H2, H2 * (r + 1) // 3 + 3)
+        cv2.imwrite(f'map/pano-{r}{c}.webp', pan[b:b2, a:a2, ::-1], [cv2.IMWRITE_WEBP_QUALITY, 72])
+        ptiles.append([round((x0 + a) * mm - R, 1), round(-(b + top) * mm, 1), round((x0 + a2) * mm - R, 1), round(-(b2 + top) * mm, 1)])
+pano = {'tilt': TILT, 'lift': LIFT * mm, 'north': R - y0 * mm, 'west': x0 * mm - R, 'wide': w * mm, 'high': h * mm, 'size': [256, 204], 'tiles': ptiles}
+cv2.imwrite('/tmp/pano.jpg', pan[..., ::-1]); print('mountain view', pan.shape)
+json.dump({'box': [S, W, N, E], 'tiles': tiles, 'runs': runs, 'areas': areas, 'lifts': lifts, 'roads': roads, 'stops': stops, 'pts': pts, 'peaks': peaks, 'towns': towns, 'challenge': ch, 'pano': pano}, open('map/ski.json', 'w'), ensure_ascii=False, separators=(',', ':'))
 cv2.imwrite('/tmp/base.jpg', img[..., ::-1])
 print(w, h, 'runs', len(runs), 'numbered', len({r[0] for r in runs if r[0]}), 'lifts', len(lifts), 'stops', len(stops), 'pts', len(pts), 'towns', [t[0] for t in towns if t[3] == 0], len(peaks))

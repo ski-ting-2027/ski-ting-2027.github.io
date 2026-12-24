@@ -27,3 +27,5 @@ With `url` and `key` empty, the app runs as a demo with made-up people.
 The map is our own drawing. `tools/fetch_map.py` downloads the raw data (run it from the "map-data" action on GitHub) and `tools/build_map.py` turns it into the files in `map/`. It is unofficial, so signs on the mountain always win.
 
 Credits: map data © OpenStreetMap contributors (ODbL). Heights from Terrain Tiles on AWS (EU-DEM, SRTM and others; see github.com/tilezen/joerd/blob/master/docs/attribution.md). Weather by Open-Meteo.com (CC BY 4.0).
+
+The Mountain view is our own picture too, drawn from the height data. It is not a copy of the resort's piste map, which the app only links to.

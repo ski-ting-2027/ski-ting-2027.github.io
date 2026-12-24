@@ -15,12 +15,39 @@ const metres = (p, q) => Math.hypot((p[0] - q[0]) * 111200, (p[1] - q[1]) * 7530
 const len = (l) => l.slice(1).reduce((a, p, i) => a + metres(p, l[i]), 0);
 const along = (l, f) => { let d = len(l) * f; for (let i = 1; i < l.length; i++) { const s = metres(l[i], l[i - 1]); if (d <= s) { const t = s ? d / s : 0; return [l[i - 1][0] + (l[i][0] - l[i - 1][0]) * t, l[i - 1][1] + (l[i][1] - l[i - 1][1]) * t]; } d -= s; } return l[l.length - 1]; };
 
+/* ---- mountain view: the flat map tilted back, with every spot lifted by its height. The same sum draws the picture (tools/build_map.py). ---- */
+let H = null, tilted = false, box, flatCRS, hillCRS; const pics = {};
+const MERC = L.Projection.SphericalMercator;
+const height = (x, y) => { const o = D.pano, [w, h] = o.size, a = Math.max(0, Math.min(w - 1.001, (x - o.west) / o.wide * w - 0.5)), b = Math.max(0, Math.min(h - 1.001, (o.north - y) / o.high * h - 0.5)), i = a | 0, j = b | 0, u = a - i, v = b - j, k = j * w + i; return 600 + 8 * ((H[k] * (1 - u) + H[k + 1] * u) * (1 - v) + (H[k + w] * (1 - u) + H[k + w + 1] * u) * v); };
+const lift = (x, y) => D.pano.north - (D.pano.north - y) * D.pano.tilt + height(x, y) * D.pano.lift;
+const Hill = { R: MERC.R, bounds: MERC.bounds,
+  project: (p) => { const q = MERC.project(p); return L.point(q.x, lift(q.x, q.y)); },
+  unproject: (q) => { // walk up from the front until the ground reaches this height on the picture
+    const o = D.pano, step = o.high / 260, end = o.north + o.high * 0.6; let y = o.north - o.high * 1.6; while (y < end && lift(q.x, y) < q.y) y += step;
+    let a = y - step, b = y; for (let i = 0; i < 14; i++) { const c = (a + b) / 2; if (lift(q.x, c) < q.y) a = c; else b = c; } return MERC.unproject(L.point(q.x, b)); } };
+// These pictures are pinned by their corners on the tilted plane, not by latitude.
+const Pic = L.ImageOverlay.extend({
+  initialize(url, c) { L.ImageOverlay.prototype.initialize.call(this, url, [[0, 0], [1, 1]], { alt: '' }); this._c = c; },
+  _at(z, i) { const t = map.options.crs; return t.transformation.transform(L.point(this._c[i], this._c[i + 1] + D.pano.north), t.scale(z)); },
+  _reset() { const z = map.getZoom(), o = map.getPixelOrigin(), p = this._at(z, 0).subtract(o).round(), q = this._at(z, 2).subtract(o).round(); L.DomUtil.setPosition(this._image, p); this._image.style.width = q.x - p.x + 'px'; this._image.style.height = q.y - p.y + 'px'; },
+  _animateZoom(e) { L.DomUtil.setTransform(this._image, this._at(e.zoom, 0).subtract(map._getNewPixelOrigin(e.center, e.zoom)), map.getZoomScale(e.zoom)); },
+});
+async function view(v) {
+  const hill = v === 'hill'; if (hill === tilted) return true;
+  if (hill && !H) {
+    try { const res = await fetch('map/height.bin'); if (!res.ok) return false; H = new Uint8Array(await res.arrayBuffer()); } catch { return false; }
+    hillCRS = L.extend({}, L.CRS.EPSG3857, { projection: Hill }); pics.hill = D.pano.tiles.map((c, i) => new Pic(`map/pano-${Math.floor(i / 3)}${i % 3}.webp`, c));
+  }
+  const c = map.getCenter(), z = map.getZoom(); map.stop(); map.setMaxBounds(null); tilted = hill; pics[hill ? 'flat' : 'hill'].forEach((p) => p.remove());
+  map.options.crs = hill ? hillCRS : flatCRS; map._resetView(c, z, true); pics[hill ? 'hill' : 'flat'].forEach((p) => { p.addTo(map); p.bringToBack(); });
+  map.setMaxBounds(box.pad(hill ? 0.02 : 0.04)); weights(); label(); return true;
+}
 async function start(el, onTap) {
   tap = onTap; D = await (await fetch('map/ski.json')).json();
-  const [s, w, n, e] = D.box, box = L.latLngBounds([s, w], [n, e]);
+  const [s, w, n, e] = D.box; box = L.latLngBounds([s, w], [n, e]); flatCRS = L.CRS.EPSG3857;
   map = L.map(el, { zoomControl: false, minZoom: 11, maxZoom: 17, zoomSnap: 0.5, maxBounds: box.pad(0.04), maxBoundsViscosity: 0.9, preferCanvas: true, renderer: L.canvas({ padding: 0.4, tolerance: 8 }), bounceAtZoomLimits: false });
   map.attributionControl.setPrefix(false).addAttribution('© <a target="_blank" rel="noopener" href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>');
-  D.tiles.forEach((t, i) => L.imageOverlay(`map/base-${Math.floor(i / 4)}${i % 4}.webp`, [[t[0], t[1]], [t[2], t[3]]], { alt: '' }).addTo(map));
+  pics.flat = D.tiles.map((t, i) => L.imageOverlay(`map/base-${Math.floor(i / 4)}${i % 4}.webp`, [[t[0], t[1]], [t[2], t[3]]], { alt: '' }).addTo(map));
   D.runs = D.runs.map((r) => ({ refs: r[0] ? r[0].split(',').map((x) => x.trim()) : [], c: r[1], l: dec(r[2]), name: r[3] })); D.runs.forEach((r) => { r.m = len(r.l); });
   D.lifts = D.lifts.map((l) => ({ ref: l[0], name: l[1], k: l[2], l: dec(l[3]) }));
   const roads = [0, 1, 2].map((k) => D.roads.filter((r) => r[0] === k).map((r) => dec(r[1])));
@@ -49,7 +76,7 @@ const home = (fly = true) => map[fly ? 'flyToBounds' : 'fitBounds']([[47.374, 12
 /* ---- labels: most useful first, and never on top of each other ---- */
 function label() {
   if (!map) return;
-  const z = map.getZoom(), b = map.getBounds().pad(0.08), used = [], want = [], seen = {};
+  const z = map.getZoom(), b = map.getBounds().pad(tilted ? 0.3 : 0.08), used = [], want = [], seen = {};
   const put = (p, w, h, html, spot, cls = '') => {
     if (!b.contains(p)) return false;
     const q = map.latLngToLayerPoint(p), r = [q.x - w / 2, q.y - h / 2, q.x + w / 2, q.y + h / 2];
@@ -115,5 +142,5 @@ function near(lat, lng) {
 }
 const inside = (a, b) => !!D && a > D.box[0] && a < D.box[2] && b > D.box[1] && b < D.box[3];
 return { start, find, show, near, inside, home, clear: () => glow?.clearLayers(), aim: (v) => { aiming = v; }, chalet: CHALET, fav: (id) => index.find((x) => x.id === id),
-  layer: (k, v) => { on[k] = v; if (k === 'challenge') { if (v) { layers.ch.addTo(map); layers.k.bringToFront(); layers.c.forEach((l) => l.bringToFront()); [layers.lw, layers.l, layers.t].forEach((l) => l.bringToFront()); } else layers.ch.remove(); } label(); }, relabel: label };
+  layer: (k, v) => { on[k] = v; if (k === 'challenge') { if (v) { layers.ch.addTo(map); layers.k.bringToFront(); layers.c.forEach((l) => l.bringToFront()); [layers.lw, layers.l, layers.t].forEach((l) => l.bringToFront()); } else layers.ch.remove(); } label(); }, view, get tilted() { return tilted; }, relabel: label };
 })();
