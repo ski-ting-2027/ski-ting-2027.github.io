@@ -1,0 +1,23 @@
+name: Download map data
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/map-data.yml']
+permissions:
+  contents: write
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/fetch_map.py
+      - name: Save to the map-data branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout --orphan map-data
+          git rm -rfq --cached .
+          git add -f raw
+          git commit -qm "Map data"
+          git push -f origin map-data
