@@ -136,21 +136,21 @@ function sheet() {
 }
 
 /* ---------- weather: Open-Meteo, for the village and the top ---------- */
-let W = store.get('wx', null), wxBusy = false;
+let W = store.get('wx', null), wxBusy = false, wxFail = false;
 async function weather() {
   if (wxBusy || (W && Date.now() - W.t < 36e5) || !navigator.onLine) return; wxBusy = true;
   try {
     const u = 'https://api.open-meteo.com/v1/forecast?latitude=47.385,47.365&longitude=12.605,12.62&elevation=1010,2020&timezone=Europe%2FVienna&forecast_days=5&wind_speed_unit=kmh&hourly=temperature_2m,snowfall,weather_code,wind_gusts_10m,visibility,freezing_level_height&daily=weather_code,temperature_2m_max,temperature_2m_min,snowfall_sum,precipitation_sum,wind_gusts_10m_max,sunset';
     const r = await fetch(u); if (!r.ok) throw 0; const d = await r.json(); if (!Array.isArray(d) || !d[1].daily) throw 0;
     W = { t: Date.now(), v: d[0], m: d[1] }; store.set('wx', W); if (ui.tab === 'today') { ui.keep = true; draw(true); }
-  } catch { /* keep the last forecast */ } finally { wxBusy = false; }
+  } catch { wxFail = true; if (!W && ui.tab === 'today') { ui.keep = true; draw(true); } } finally { wxBusy = false; }
 }
 const WX = (c) => (c <= 1 ? ['sun', 'Sunny'] : c === 2 ? ['part', 'Some cloud'] : c === 3 ? ['cloud', 'Cloudy'] : c <= 48 ? ['fog', 'Fog'] : (c >= 71 && c <= 77) || c === 85 || c === 86 ? ['snow', c === 75 || c === 86 ? 'Heavy snow' : 'Snow'] : c >= 95 ? ['storm', 'Thunder'] : ['rain', 'Rain']);
 const WI = { sun: '<circle cx="16" cy="16" r="6" fill="#ffc629" stroke="none"/><path d="M16 3v4M16 25v4M3 16h4M25 16h4M7 7l3 3M22 22l3 3M25 7l-3 3M10 22l-3 3" stroke="#e79c0c"/>', part: '<circle cx="12" cy="12" r="5" fill="#ffc629" stroke="none"/><path d="M10 25h13a5 5 0 0 0 0-10 7 7 0 0 0-13 1 4.500 4.500 0 0 0 0 9Z" fill="#fff"/>', cloud: '<path d="M8 24h15a6 6 0 0 0 0-12 8 8 0 0 0-15 2 5 5 0 0 0 0 10Z" fill="#fff"/>', fog: '<path d="M6 11h20M4 16h20M8 21h20"/>', snow: '<path d="M8 18h15a5 5 0 0 0 0-10 8 8 0 0 0-14 2 4 4 0 0 0-1 8Z" fill="#fff"/><path d="M10 23v.1M16 23v.1M22 23v.1M13 28v.1M19 28v.1" stroke="#0b56bf" stroke-width="4"/>', rain: '<path d="M8 18h15a5 5 0 0 0 0-10 8 8 0 0 0-14 2 4 4 0 0 0-1 8Z" fill="#fff"/><path d="m11 22-2 5M17 22l-2 5M23 22l-2 5" stroke="#0b56bf"/>', storm: '<path d="M8 18h15a5 5 0 0 0 0-10 8 8 0 0 0-14 2 4 4 0 0 0-1 8Z" fill="#fff"/><path d="m17 18-4 6h5l-3 6" stroke="#e79c0c"/>' };
 const wi = (k, s = 32) => `<svg width="${s}" height="${s}" viewBox="0 0 32 32" fill="none" stroke="#10233f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${WI[k]}</svg>`;
 const deg = (v) => Math.round(v) + '°', cm = (v) => (v < 0.5 ? '0cm' : Math.round(v) + 'cm');
 function wxCard() {
-  if (!W) return `<div class="wx"><p class="mu">${navigator.onLine ? 'Getting the forecast…' : 'No signal, so no forecast yet.'}</p></div>`;
+  if (!W) return `<div class="wx"><p class="mu">${wxFail && navigator.onLine ? "The forecast isn't available right now. Try again later." : navigator.onLine ? 'Getting the forecast…' : 'No signal, so no forecast yet.'}</p></div>`;
   const T = today(), hour = +new Intl.DateTimeFormat('en-GB', { hour: 'numeric', hourCycle: 'h23', timeZone: 'Europe/Vienna' }).format(new Date());
   const D = W.m.daily.time, day = hour >= 16 ? shift(T, 1) : T, i = D.indexOf(day); if (i < 0) return '<div class="wx"><p class="mu">This forecast is out of date. It will refresh when you have signal.</p></div>';
   const H = W.m.hourly, at = (h) => H.time.indexOf(`${day}T${String(h).padStart(2, '0')}:00`), ski = [9, 10, 11, 12, 13, 14, 15, 16].map(at).filter((x) => x >= 0);
