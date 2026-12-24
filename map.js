@@ -34,7 +34,7 @@ async function start(el, onTap) {
   const up = D.lifts.filter((l) => l.k < 2).map((l) => l.l), drag = D.lifts.filter((l) => l.k === 2).map((l) => l.l);
   layers.d = pl(drag, { color: '#5b6b82' }); layers.lw = pl(up, { color: '#ffffff', opacity: 0.8 }); layers.l = pl(up, { color: '#10233f' }); layers.t = pl(up, { color: '#10233f', dashArray: '2 13', lineCap: 'butt' });
   D.lifts.filter((l) => l.k < 2).forEach((l) => [l.l[0], l.l[l.l.length - 1]].forEach((p) => L.circleMarker(p, { radius: 4, color: '#10233f', weight: 2, fillColor: '#fff', fillOpacity: 1, interactive: false }).addTo(map)));
-  buildIndex(); weights(); home(false);
+  buildIndex(); home(false); weights();
   map.on('zoomend', () => { weights(); label(); }); map.on('moveend', label); label();
   return map;
 }

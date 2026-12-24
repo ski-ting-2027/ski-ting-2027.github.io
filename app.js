@@ -83,7 +83,7 @@ let tt; const toast = (m) => { const t = $('#toast'); t.textContent = m; t.class
 /* ---------- map ---------- */
 let map, marks = {}, me = null, mapReady = false;
 const initMap = async () => {
-  try { map = await SkiMap.start('map', (x) => { ui.spot = x; if (ui.view !== 'place') ui.view = 'spot'; draw(); }); mapReady = true; map.on('move', aimText); drawPins(); }
+  try { map = await SkiMap.start('map', (x) => { ui.spot = x; if (ui.view !== 'place') ui.view = 'spot'; draw(); }); mapReady = true; new ResizeObserver(() => { if ($('#map').offsetHeight) map.invalidateSize({ animate: false }); }).observe($('#map')); map.on('move', aimText); drawPins(); }
   catch { $('#map').innerHTML = '<p class="pad">The map couldn\'t load. Close the app and open it again when you have signal.</p>'; }
 };
 const initials = (n) => n.split(' ').map((x) => x[0]).join('').slice(0, 2).toUpperCase().padEnd(2, (n[1] || '').toUpperCase());
@@ -308,14 +308,6 @@ function welcome() { if (PHONE && !installed() && !store.get('guided')) return g
 document.addEventListener('input', (e) => { if (e.target.id === 'jn') { $('#join form').dataset.claim = ''; $('#jb').textContent = "Let's go"; } });
 
 /* ---------- start ---------- */
-// From an iPhone home screen icon, the page can come up short by the height of the status bar, leaving a strip under the tabs.
-function fill() {
-  const root = document.documentElement; root.style.removeProperty('--h');
-  if (!IOS || !installed() || innerWidth > innerHeight) return;
-  const t = document.createElement('i'); t.style.cssText = 'position:fixed;top:0;height:env(safe-area-inset-top)'; document.body.append(t); const top = t.offsetHeight; t.remove();
-  const gap = screen.height - innerHeight; if (top > 0 && gap > 0 && gap <= top + 2) root.style.setProperty('--h', screen.height + 'px');
-}
-fill(); addEventListener('resize', fill); addEventListener('pageshow', fill);
 let fresh = true; try { fresh = !sessionStorage.getItem('st:open'); sessionStorage.setItem('st:open', '1'); } catch { /* private mode */ }
 const op = $('#open'), shut = () => op.remove();
 if (!fresh) shut(); else { op.addEventListener('click', shut); setTimeout(shut, matchMedia('(prefers-reduced-motion: reduce)').matches ? 900 : 3500); }
