@@ -326,5 +326,10 @@ initMap().then(() => S && draw(true)); if (S) { draw(); weather(); if (PHONE && 
 setInterval(() => { if (!document.hidden && S) refresh(); }, 45000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden && S) { refresh(); weather(); } });
 addEventListener('online', () => S && refresh());
-if ('serviceWorker' in navigator && window.isSecureContext) navigator.serviceWorker.register('sw.js');
+if ('serviceWorker' in navigator && window.isSecureContext) {
+  // If a new version arrives while the app is still opening, switch to it straight away.
+  const had = !!navigator.serviceWorker.controller; let done = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && !done && performance.now() < 15000 && !/INPUT/.test(document.activeElement.tagName)) { done = true; location.reload(); } });
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' });
+}
 })();
